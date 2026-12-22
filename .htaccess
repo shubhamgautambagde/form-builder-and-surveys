@@ -1,0 +1,4 @@
+# Point document root at public/ where possible. This fallback protects app files.
+Options -Indexes
+<FilesMatch "(config\.php|\.sqlite|\.sql)$"> Require all denied </FilesMatch>
+RedirectMatch 403 ^/(app|config|database|storage|scripts|tests)(/|$)

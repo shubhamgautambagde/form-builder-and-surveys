@@ -1,0 +1,159 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FormCraft — Form Builder &amp; Surveys Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#eef2ff}
+a{color:#7dd3fc}.hero{padding:34px 20px 18px;text-align:center;background:radial-gradient(900px 420px at 50% -10%,#db277766,transparent),radial-gradient(700px 380px at 85% 0,#2563eb55,transparent)}
+.hero h1{font-size:clamp(30px,5vw,52px);margin:6px 0;background:linear-gradient(90deg,#fff,#f9a8d4,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#b8c2e0;max-width:800px;margin:8px auto}.badge{display:inline-block;padding:5px 12px;border:1px solid #ffffff33;border-radius:999px;background:#ffffff14;font-size:13px}
+.wrap{max-width:1220px;margin:0 auto;padding:18px}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#ffffff12,#ffffff08);border:1px solid #ffffff22;border-radius:18px;padding:18px;box-shadow:0 18px 50px #0008;margin-bottom:16px}
+button{background:linear-gradient(135deg,#db2777,#2563eb);color:#fff;border:0;border-radius:11px;padding:9px 13px;cursor:pointer;font-weight:650;margin:3px}
+button.alt{background:#ffffff1c;border:1px solid #ffffff2e}button:hover{filter:brightness(1.15)}
+input,select,textarea{background:#0f1730;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px;width:100%;margin:4px 0 10px}
+label{font-size:13px;color:#c7d2fe}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.muted{color:#a5b4d4;font-size:13px}.ok{color:#6ee7b7}.bad{color:#fca5a5}
+.field{border:1px solid #ffffff26;border-radius:13px;padding:12px;margin:10px 0;background:#ffffff08}.field .row input{width:auto;flex:1}
+.tag{padding:2px 9px;border-radius:999px;background:#ffffff1e;font-size:12px}.stars button{background:none;font-size:26px;padding:2px;color:#64748b}.stars button.on{color:#fbbf24}
+.public{background:#fff;color:#111827;border-radius:16px;padding:20px}.public input,.public select,.public textarea{background:#fff;color:#111827;border-color:#cbd5e1}.public label{color:#334155}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}.bar{flex:1;background:linear-gradient(180deg,#f472b6,#2563eb);border-radius:8px 8px 0 0;min-height:6px;position:relative}.bar span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:12px}
+.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.price b{font-size:28px}ul{padding-left:18px;color:#cbd5f5}
+.toast{position:fixed;right:16px;bottom:16px;background:#111c38;border:1px solid #ffffff33;padding:12px 16px;border-radius:12px;display:none;max-width:90vw;z-index:9}
+footer{text-align:center;color:#8fa0c4;padding:26px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #ffffff22;padding:7px;text-align:left}
+</style></head><body>
+<header class="hero"><span class="badge">✦ Interactive browser demo · Build → publish → collect</span>
+<h1>🧾 FormCraft Form Builder</h1><p>Build forms and surveys with 14 field types, publish a public link, collect validated submissions, and export safe CSV. This demo stores everything in your browser; the full PHP app validates and stores submissions on your server with anti-spam protection.</p></header>
+<main class="wrap">
+<section class="card"><div class="row"><b>Start from a template:</b>
+<button class="alt" data-tpl="contact">📩 Contact</button><button class="alt" data-tpl="feedback">⭐ Feedback</button>
+<button class="alt" data-tpl="registration">🎟️ Registration</button><button class="alt" data-tpl="survey">📊 Survey</button>
+<button class="alt" id="blankForm">＋ Blank form</button></div></section>
+<div class="grid">
+<section class="card"><h2>🛠️ Builder</h2>
+<label>Form title<input id="fTitle" value="Customer Feedback"></label>
+<label>Description<textarea id="fDesc" rows="2">Tell us how we did — it takes one minute.</textarea></label>
+<div class="row"><label style="flex:1">Public slug<input id="fSlug" value="customer-feedback"></label>
+<label>Theme color<input type="color" id="fColor" value="#db2777" style="width:70px;height:42px"></label></div>
+<label>Thank-you message<input id="fThanks" value="Thank you! Your response has been recorded."></label>
+<div id="fields"></div>
+<div class="row"><select id="newType" style="width:230px"></select><button id="addField">＋ Add field</button></div>
+<div class="row" style="margin-top:8px"><button id="publish">🚀 Publish form (demo)</button><button class="alt" id="embed">Copy embed snippet</button>
+<button class="alt" id="webhook">Test webhook (simulated)</button></div>
+<p class="muted" id="pubOut">Email notifications: <b>NOT connected</b> in the full app until the owner adds an SMTP sender. Webhooks are implemented server-side with an HMAC signature.</p>
+</section>
+<section><div class="card"><h2>👀 Public form preview</h2><div class="public" id="preview"></div><p id="submitOut"></p></div>
+<div class="card"><h2>📥 Submissions inbox</h2>
+<div class="row"><input id="search" placeholder="Search submissions…" style="flex:1"><button class="alt" id="csv">⬇ Export CSV</button><button class="alt" id="seed">Add sample responses</button></div>
+<div id="inbox"></div><h3>📈 Responses per day (demo)</h3><div class="bars" id="bars"></div>
+<p class="muted" id="stats"></p></div></section></div>
+<section class="price">
+<div class="card"><h3>Free (sample)</h3><b>₹0</b>/month<ul><li>3 forms</li><li>100 responses/month</li></ul></div>
+<div class="card"><h3>Pro (sample)</h3><b>₹499</b>/month<ul><li>Unlimited forms</li><li>5,000 responses/month</li></ul></div>
+<div class="card"><h3>Team (sample)</h3><b>₹1,499</b>/month<ul><li>Teams + webhooks</li><li>Priority support</li></ul></div>
+</section><p class="muted">Sample pricing — no payment gateway is connected; an admin assigns plans.</p>
+<div id="selftest" class="muted"></div></main>
+<footer>Built by Shubham Bagde · Demo forms and responses stay in your browser</footer><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',3400)}
+const TYPES=[['text','Short text'],['long','Long text'],['email','Email'],['phone','Phone'],['number','Number'],['date','Date'],['dropdown','Dropdown'],['radio','Radio choices'],['checkboxes','Checkboxes'],['yesno','Yes / No'],['rating','Star rating'],['file','File upload'],['hidden','Hidden field'],['heading','Section heading']];
+TYPES.forEach(([k,l])=>{const o=document.createElement('option');o.value=k;o.textContent=l;$('newType').appendChild(o)});
+let uid=1;const F=(type,label,required,options)=>({id:uid++,type,label,required:!!required,options:options||''});
+const TEMPLATES={
+ contact:()=>({title:'Contact Us',desc:'Send us a message and we will reply soon.',slug:'contact-us',fields:[F('text','Your name',1),F('email','Email',1),F('phone','Phone'),F('dropdown','Topic',1,'Sales,Support,Billing,Other'),F('long','Message',1)]}),
+ feedback:()=>({title:'Customer Feedback',desc:'Tell us how we did — it takes one minute.',slug:'customer-feedback',fields:[F('text','Your name',1),F('email','Email',1),F('rating','Overall rating',1),F('radio','Would you recommend us?',1,'Definitely,Maybe,No'),F('long','What can we improve?')]}),
+ registration:()=>({title:'Event Registration',desc:'Reserve your seat.',slug:'event-registration',fields:[F('heading','Attendee details'),F('text','Full name',1),F('email','Email',1),F('number','Tickets',1),F('date','Preferred date',1),F('checkboxes','Interests',0,'Design,Marketing,Development')]}),
+ survey:()=>({title:'Quick Survey',desc:'Five quick questions.',slug:'quick-survey',fields:[F('yesno','Do you use online tools daily?',1),F('dropdown','Your city',0,'Nagpur,Mumbai,Pune,Delhi,Other'),F('rating','Satisfaction',1),F('long','Anything else?')]})};
+let form=TEMPLATES.feedback(),published=false,ratings={};
+let subs=[];try{subs=JSON.parse(localStorage.getItem('formcraft-demo-subs')||'[]')}catch(e){}
+function saveSubs(){localStorage.setItem('formcraft-demo-subs',JSON.stringify(subs))}
+function renderBuilder(){$('fields').innerHTML=form.fields.map((f,i)=>'<div class="field"><div class="row"><span class="tag">'+esc(TYPES.find(t=>t[0]===f.type)[1])+'</span>'+
+ '<input value="'+esc(f.label)+'" data-label="'+i+'" aria-label="Field label"><label><input type="checkbox" data-req="'+i+'" '+(f.required?'checked':'')+' style="width:auto"> Required</label></div>'+
+ (['dropdown','radio','checkboxes'].includes(f.type)?'<label>Options (comma separated)<input value="'+esc(f.options)+'" data-opts="'+i+'"></label>':'')+
+ '<div class="row"><button class="alt" data-up="'+i+'">↑</button><button class="alt" data-down="'+i+'">↓</button><button class="alt" data-dup="'+i+'">Duplicate</button><button class="alt" data-del="'+i+'">Delete</button></div></div>').join('');
+ const bind=(attr,fn)=>document.querySelectorAll('['+attr+']').forEach(el=>el.oninput=el.onchange=()=>fn(el,+el.getAttribute(attr)));
+ bind('data-label',(el,i)=>{form.fields[i].label=el.value;renderPreview()});
+ bind('data-opts',(el,i)=>{form.fields[i].options=el.value;renderPreview()});
+ bind('data-req',(el,i)=>{form.fields[i].required=el.checked;renderPreview()});
+ const click=(attr,fn)=>document.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>fn(+b.getAttribute(attr)));
+ click('data-up',i=>{if(i>0){[form.fields[i-1],form.fields[i]]=[form.fields[i],form.fields[i-1]];refresh()}});
+ click('data-down',i=>{if(i<form.fields.length-1){[form.fields[i+1],form.fields[i]]=[form.fields[i],form.fields[i+1]];refresh()}});
+ click('data-dup',i=>{form.fields.splice(i+1,0,{...form.fields[i],id:uid++});refresh()});
+ click('data-del',i=>{form.fields.splice(i,1);refresh()})}
+function fieldHtml(f){const req=f.required?' *':'';const opts=(f.options||'').split(',').map(s=>s.trim()).filter(Boolean);
+ if(f.type==='heading')return '<h3 style="border-bottom:3px solid '+$('fColor').value+';padding-bottom:6px">'+esc(f.label)+'</h3>';
+ if(f.type==='hidden')return '<input type="hidden" data-fid="'+f.id+'" value="demo-source">';
+ let inner='';
+ if(f.type==='long')inner='<textarea data-fid="'+f.id+'" rows="3"></textarea>';
+ else if(f.type==='dropdown')inner='<select data-fid="'+f.id+'"><option value="">Choose…</option>'+opts.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>';
+ else if(f.type==='radio'||f.type==='yesno'){const list=f.type==='yesno'?['Yes','No']:opts;inner=list.map(o=>'<label style="display:block"><input type="radio" name="f'+f.id+'" value="'+esc(o)+'" style="width:auto"> '+esc(o)+'</label>').join('')}
+ else if(f.type==='checkboxes')inner=opts.map(o=>'<label style="display:block"><input type="checkbox" data-check="'+f.id+'" value="'+esc(o)+'" style="width:auto"> '+esc(o)+'</label>').join('');
+ else if(f.type==='rating')inner='<span class="stars" data-stars="'+f.id+'">'+[1,2,3,4,5].map(n=>'<button type="button" data-star="'+n+'">★</button>').join('')+'</span>';
+ else if(f.type==='file')inner='<input type="file" data-fid="'+f.id+'">';
+ else inner='<input type="'+({email:'email',phone:'tel',number:'number',date:'date'}[f.type]||'text')+'" data-fid="'+f.id+'">';
+ return '<label style="display:block;margin:12px 0">'+esc(f.label)+req+inner+'</label>'}
+function renderPreview(){form.title=$('fTitle').value;form.desc=$('fDesc').value;
+ $('preview').innerHTML='<h2 style="margin:0;color:'+$('fColor').value+'">'+esc(form.title)+'</h2><p>'+esc(form.desc)+'</p>'+
+ form.fields.map(fieldHtml).join('')+'<button id="submitBtn" style="background:'+$('fColor').value+'">Submit</button>'+
+ (published?'':'<p style="color:#b45309">Preview only — publish the form to accept responses.</p>');
+ document.querySelectorAll('[data-stars]').forEach(w=>{const id=w.dataset.stars;w.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{ratings[id]=+b.dataset.star;w.querySelectorAll('[data-star]').forEach(x=>x.classList.toggle('on',+x.dataset.star<=ratings[id]))})});
+ $('submitBtn').onclick=submitForm}
+function collect(){const data={};let error='';
+ for(const f of form.fields){if(f.type==='heading')continue;let v='';
+  if(f.type==='radio'||f.type==='yesno'){const c=document.querySelector('input[name="f'+f.id+'"]:checked');v=c?c.value:''}
+  else if(f.type==='checkboxes')v=[...document.querySelectorAll('[data-check="'+f.id+'"]:checked')].map(c=>c.value).join('; ');
+  else if(f.type==='rating')v=ratings[f.id]?ratings[f.id]+'/5':'';
+  else{const el=document.querySelector('[data-fid="'+f.id+'"]');v=f.type==='file'?(el.files[0]?el.files[0].name:''):el.value.trim()}
+  if(f.required&&!v)error=error||('“'+f.label+'” is required.');
+  if(v&&f.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))error=error||('“'+f.label+'” must be a valid email.');
+  if(v&&f.type==='number'&&isNaN(+v))error=error||('“'+f.label+'” must be a number.');
+  data[f.label]=v}
+ return{data,error}}
+function submitForm(){if(!published){toast('Publish the form first (demo)');return}
+ const{data,error}=collect();if(error){$('submitOut').innerHTML='<span class="bad">'+esc(error)+'</span>';return}
+ subs.unshift({form:form.title,at:new Date().toLocaleString(),day:new Date().toISOString().slice(0,10),data,starred:false,read:false});saveSubs();renderInbox();
+ $('submitOut').innerHTML='<span class="ok"><b>'+esc($('fThanks').value)+'</b></span>';toast('Response recorded in the inbox')}
+function renderInbox(){const q=$('search').value.toLowerCase();
+ const rows=subs.filter(s=>JSON.stringify(s).toLowerCase().includes(q));
+ $('inbox').innerHTML=rows.length?'<table><tr><th>When</th><th>Response</th><th></th></tr>'+rows.map(s=>{const i=subs.indexOf(s);
+  return '<tr><td>'+esc(s.at)+'</td><td>'+Object.entries(s.data).map(([k,v])=>'<b>'+esc(k)+':</b> '+esc(v)).join('<br>')+'</td>'+
+  '<td><button class="alt" data-star-sub="'+i+'">'+(s.starred?'★':'☆')+'</button><button class="alt" data-read-sub="'+i+'">'+(s.read?'Read':'Unread')+'</button><button class="alt" data-del-sub="'+i+'">Delete</button></td></tr>'}).join('')+'</table>'
+  :'<p class="muted">No responses yet. Publish the form and submit the preview, or add sample responses.</p>';
+ document.querySelectorAll('[data-star-sub]').forEach(b=>b.onclick=()=>{subs[+b.dataset.starSub].starred=!subs[+b.dataset.starSub].starred;saveSubs();renderInbox()});
+ document.querySelectorAll('[data-read-sub]').forEach(b=>b.onclick=()=>{subs[+b.dataset.readSub].read=!subs[+b.dataset.readSub].read;saveSubs();renderInbox()});
+ document.querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{subs.splice(+b.dataset.delSub,1);saveSubs();renderInbox();toast('Response deleted')});
+ const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10);return{d,n:subs.filter(s=>s.day===d).length}});
+ const max=Math.max(1,...days.map(x=>x.n));
+ $('bars').innerHTML=days.map(x=>'<div class="bar" style="height:'+(8+x.n/max*88)+'%"><span>'+x.n+'</span></div>').join('');
+ $('stats').textContent=subs.length+' total response(s) · '+subs.filter(s=>!s.read).length+' unread · '+subs.filter(s=>s.starred).length+' starred (demo data in this browser)'}
+function refresh(){renderBuilder();renderPreview()}
+document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{form=TEMPLATES[b.dataset.tpl]();published=false;
+ $('fTitle').value=form.title;$('fDesc').value=form.desc;$('fSlug').value=form.slug;$('publish').textContent='🚀 Publish form (demo)';refresh();toast('Template loaded: '+form.title)});
+$('blankForm').onclick=()=>{form={title:'Untitled form',desc:'',slug:'untitled-form',fields:[F('text','Your name',1)]};published=false;
+ $('fTitle').value=form.title;$('fDesc').value='';$('fSlug').value=form.slug;refresh()};
+$('addField').onclick=()=>{const t=$('newType').value;form.fields.push(F(t,TYPES.find(x=>x[0]===t)[1],false,['dropdown','radio','checkboxes'].includes(t)?'Option 1,Option 2':''));refresh();toast('Field added')};
+['fTitle','fDesc','fColor'].forEach(id=>$(id).oninput=renderPreview);
+$('publish').onclick=()=>{published=!published;$('publish').textContent=published?'⏸ Unpublish form':'🚀 Publish form (demo)';
+ const link=location.href.split('#')[0]+'#f/'+($('fSlug').value||'form');
+ $('pubOut').innerHTML=published?'Published (demo). Public link: <a href="'+link+'">'+link+'</a> — anyone with the link can submit. The full app adds honeypot + time-trap + per-IP rate limits.':'Form unpublished — the public link no longer accepts responses.';
+ renderPreview()};
+$('embed').onclick=async()=>{const code='<iframe src="'+location.href.split('#')[0]+'#f/'+($('fSlug').value||'form')+'" width="100%" height="720" style="border:0"></iframe>';
+ try{await navigator.clipboard.writeText(code);toast('Embed snippet copied')}catch(e){$('pubOut').textContent=code}};
+$('webhook').onclick=()=>{$('pubOut').innerHTML='Webhook test (simulated in demo): POST with <code>X-Signature: sha256=&lt;HMAC&gt;</code> → <span class="ok">200 OK</span>. In the full app the real POST is sent server-side and logged; private-IP destinations are blocked.'};
+$('search').oninput=renderInbox;
+$('seed').onclick=()=>{const names=[['Priya Sample','priya@example.com','5/5'],['Rahul Sample','rahul@example.com','4/5'],['Sneha Sample','sneha@example.com','5/5']];
+ names.forEach(([n,e,r],i)=>subs.unshift({form:form.title,at:new Date(Date.now()-i*864e5).toLocaleString(),day:new Date(Date.now()-i*864e5).toISOString().slice(0,10),data:{'Your name':n,Email:e,'Overall rating':r},starred:i===0,read:i>0}));
+ saveSubs();renderInbox();toast('3 sample responses added')};
+$('csv').onclick=()=>{if(!subs.length){toast('No responses to export yet');return}
+ const keys=[...new Set(subs.flatMap(s=>Object.keys(s.data)))];
+ const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}; /* formula-injection guard */
+ const csv=['Submitted at,Form,'+keys.map(cell).join(','),...subs.map(s=>[cell(s.at),cell(s.form),...keys.map(k=>cell(s.data[k]))].join(','))].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='form-responses.csv';a.click();toast('CSV exported (formula-injection guarded)')};
+refresh();renderInbox();
+if(location.search.includes('selftest')){const out=[];const assert=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
+ assert('14 field types',TYPES.length===14);$('addField').click();assert('field added',form.fields.length===6);
+ $('publish').click();assert('published',published);
+ document.querySelectorAll('#preview [data-fid]').forEach(el=>{if(el.type==='email')el.value='test@example.com';else if(el.tagName!=='SELECT')el.value='Test'});
+ const star=document.querySelector('[data-star="5"]');if(star)star.click();
+ const radio=document.querySelector('#preview input[type=radio]');if(radio)radio.checked=true;
+ const before=subs.length;$('submitBtn').click();assert('submission recorded',subs.length===before+1);
+ document.title='SELFTEST '+(out.every(s=>s.startsWith('PASS'))?'PASS':'FAIL');$('selftest').textContent='SELFTEST '+out.join(' | ')}
+</script></body></html>
